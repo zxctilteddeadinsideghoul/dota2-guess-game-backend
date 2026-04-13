@@ -26,6 +26,23 @@ class LeaderboardApiTest extends TestCase
             ->assertJsonPath('user.best_score', 3);
     }
 
+    public function test_blocked_user_cannot_update_score(): void
+    {
+        $user = User::factory()->scoreUpdatesBlocked()->create();
+
+        LeaderboardEntry::create([
+            'user_id' => $user->id,
+            'best_score' => 5,
+        ]);
+
+        $this->actingAs($user)
+            ->postJson('/api/leaderboard/score', ['score' => 9])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Score updates are blocked for this user.');
+
+        $this->assertSame(5, $user->fresh()->leaderboardEntry->best_score);
+    }
+
     public function test_leaderboard_returns_sorted_scores(): void
     {
         $first = User::factory()->create(['name' => 'Crystal Maiden']);

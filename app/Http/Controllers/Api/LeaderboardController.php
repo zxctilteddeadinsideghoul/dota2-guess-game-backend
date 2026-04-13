@@ -44,6 +44,12 @@ class LeaderboardController extends Controller
 
         $user = $request->user();
 
+        if ($user->score_updates_blocked) {
+            return response()->json([
+                'message' => 'Score updates are blocked for this user.',
+            ], 403);
+        }
+
         $entry = LeaderboardEntry::firstOrCreate(
             ['user_id' => $user->id],
             ['best_score' => 0],
